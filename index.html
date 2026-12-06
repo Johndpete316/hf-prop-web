@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Around the World — HF Propagation Ray Tracer</title>
+    <meta name="description" content="Interactive HF radio propagation ray tracer: watch a signal refract through the D, E, F1 and F2 layers across day, night and the grey line." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">◎</span>
+        <div>
+          <h1>Around the World</h1>
+          <p class="sub">HF propagation ray tracer</p>
+        </div>
+      </div>
+      <div id="status" class="status" aria-live="polite"></div>
+      <button id="sidebarToggle" class="ghost only-narrow" aria-label="Show settings">☰ Settings</button>
+    </header>
+
+    <div class="layout">
+      <aside id="sidebar" class="sidebar">
+        <details open>
+          <summary>Station &amp; beam</summary>
+          <div class="grid2">
+            <label>Callsign<input id="call" type="text" maxlength="12" autocomplete="off" /></label>
+            <label>Grid square<input id="grid" type="text" maxlength="8" autocomplete="off" /></label>
+          </div>
+          <p id="gridInfo" class="hint"></p>
+          <div class="grid2">
+            <label>Aim at (grid)<input id="aimGrid" type="text" maxlength="8" autocomplete="off" placeholder="e.g. JN58" /></label>
+            <label>Heading °<input id="azimuth" type="number" min="0" max="359.9" step="0.1" /></label>
+          </div>
+          <div class="row">
+            <label class="check"><input id="aimOn" type="checkbox" /> Point beam at target</label>
+            <label class="check"><input id="longPath" type="checkbox" /> Long path</label>
+          </div>
+          <p id="aimInfo" class="hint"></p>
+        </details>
+
+        <details open>
+          <summary>Time (UTC)</summary>
+          <div class="grid2">
+            <label>Date<input id="date" type="date" /></label>
+            <label>Time<input id="time" type="time" step="60" /></label>
+          </div>
+          <div class="btnrow">
+            <button data-time="now">Now</button>
+            <button data-time="noon">Midday</button>
+            <button data-time="midnight">Midnight</button>
+            <button data-time="dawn">Dawn grey line</button>
+            <button data-time="dusk">Dusk grey line</button>
+          </div>
+          <label class="slider">Time of day <span id="timeLabel"></span>
+            <input id="daySlider" type="range" min="0" max="1430" step="10" />
+          </label>
+          <div class="row">
+            <button id="play" class="primary">▶ 24 h</button>
+            <label class="inline">Speed
+              <select id="playSpeed">
+                <option value="5">5 min/frame</option>
+                <option value="10" selected>10 min/frame</option>
+                <option value="20">20 min/frame</option>
+              </select>
+            </label>
+          </div>
+        </details>
+
+        <details open>
+          <summary>Ionosphere</summary>
+          <div class="seg" role="radiogroup" aria-label="Ionosphere source">
+            <label><input type="radio" name="source" value="model" /> Model</label>
+            <label><input type="radio" name="source" value="manual" /> foF2 / MUF</label>
+            <label><input type="radio" name="source" value="live" /> Live ionosonde</label>
+          </div>
+          <div class="grid2">
+            <label>Solar flux (SFI)<input id="sfi" type="number" min="60" max="350" step="1" /></label>
+            <label>Kp<input id="kp" type="number" min="0" max="9" step="0.33" /></label>
+          </div>
+          <button id="fetchNoaa">Fetch live SFI &amp; Kp (NOAA)</button>
+          <div id="manualBox" class="subbox">
+            <div class="grid2">
+              <label>foF2 MHz<input id="manualFoF2" type="number" min="1" max="20" step="0.1" /></label>
+              <label>MUF(3000) MHz<input id="manualMuf" type="number" min="2" max="60" step="0.1" /></label>
+            </div>
+            <p class="hint">Values at your station. The model is scaled to match them along the whole path.</p>
+          </div>
+          <div id="liveBox" class="subbox">
+            <button id="fetchIono">Fetch ionosondes</button>
+            <div id="liveInfo" class="hint"></div>
+          </div>
+          <label class="slider">Duct leak per bounce <span id="roughLabel"></span>
+            <input id="roughness" type="range" min="0" max="6" step="0.5" />
+          </label>
+          <div class="row">
+            <span class="lbl">Shading</span>
+            <div class="seg small" role="radiogroup" aria-label="Shading">
+              <label><input type="radio" name="shading" value="density" /> Density</label>
+              <label><input type="radio" name="shading" value="layers" /> Layers</label>
+            </div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>Frequency &amp; take-off</summary>
+          <div class="grid2">
+            <label>Band
+              <select id="band">
+                <option value="">—</option>
+                <option value="1.85">160 m</option>
+                <option value="3.6">80 m</option>
+                <option value="5.36">60 m</option>
+                <option value="7.1">40 m</option>
+                <option value="10.12">30 m</option>
+                <option value="14.2">20 m</option>
+                <option value="18.1">17 m</option>
+                <option value="21.2">15 m</option>
+                <option value="24.94">12 m</option>
+                <option value="28.4">10 m</option>
+                <option value="50.15">6 m</option>
+              </select>
+            </label>
+            <label>Frequency MHz<input id="freq" type="number" min="1" max="60" step="0.01" /></label>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Take-off angle mode">
+            <label><input type="radio" name="angleMode" value="fan" /> Fan</label>
+            <label><input type="radio" name="angleMode" value="single" /> Single angle</label>
+            <label><input type="radio" name="angleMode" value="dipole" /> Dipole height</label>
+          </div>
+          <div id="fanBox" class="grid3">
+            <label>From °<input id="fanFrom" type="number" min="0.5" max="89" step="0.5" /></label>
+            <label>To °<input id="fanTo" type="number" min="1" max="89" step="0.5" /></label>
+            <label>Step °<input id="fanStep" type="number" min="0.5" max="20" step="0.5" /></label>
+          </div>
+          <div id="singleBox">
+            <label>Take-off angle °<input id="single" type="number" min="0.5" max="89" step="0.1" /></label>
+          </div>
+          <div id="dipoleBox">
+            <label>Dipole height (m)<input id="dipoleH" type="number" min="1" max="100" step="0.5" /></label>
+            <p id="dipoleInfo" class="hint"></p>
+          </div>
+        </details>
+
+        <details open>
+          <summary>Signal strength at the far end</summary>
+          <div class="grid2">
+            <label>TX power W<input id="powerW" type="number" min="0.1" max="2000" step="1" /></label>
+            <label>Other losses dB<input id="otherLossDb" type="number" min="0" max="40" step="0.5" /></label>
+            <label>TX gain dBi<input id="txGainDbi" type="number" min="-20" max="30" step="0.1" /></label>
+            <label>RX gain dBi<input id="rxGainDbi" type="number" min="-20" max="30" step="0.1" /></label>
+            <label>Mode
+              <select id="mode">
+                <option value="SSB">SSB</option>
+                <option value="CW">CW</option>
+                <option value="FT8">FT8</option>
+              </select>
+            </label>
+            <label>RX noise
+              <select id="noise">
+                <option value="city">City</option>
+                <option value="residential">Residential</option>
+                <option value="rural">Rural</option>
+                <option value="quiet">Quiet rural</option>
+              </select>
+            </label>
+          </div>
+          <p id="noiseInfo" class="hint"></p>
+        </details>
+
+        <details open>
+          <summary>Tools</summary>
+          <div class="btnrow">
+            <button id="findBest" class="primary">Find best take-off angle</button>
+            <button id="findMuf">Find MUF / LUF</button>
+          </div>
+          <div id="toolOut" class="hint"></div>
+          <div class="btnrow">
+            <button id="copyLink" class="ghost">Copy shareable link</button>
+            <button id="reset" class="ghost">Reset settings</button>
+          </div>
+        </details>
+      </aside>
+
+      <main class="main">
+        <div class="tabs" role="tablist">
+          <button role="tab" data-view="cross">Cross-section</button>
+          <button role="tab" data-view="unrolled">Unrolled</button>
+          <button role="tab" data-view="map">World map</button>
+          <div class="tabtools">
+            <label id="exagBox" class="inline">Height ×
+              <select id="exaggeration">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="4">4</option>
+                <option value="8">8</option>
+              </select>
+            </label>
+            <label id="rangeBox" class="inline">Range
+              <select id="range">
+                <option value="0">Auto</option>
+                <option value="3000">3 000 km</option>
+                <option value="6000">6 000 km</option>
+                <option value="12000">12 000 km</option>
+                <option value="20015">½ world</option>
+                <option value="40030">Whole world</option>
+              </select>
+            </label>
+            <label id="projBox" class="inline">Projection
+              <select id="mapProj">
+                <option value="equirect">Equirectangular</option>
+                <option value="azimuthal">Azimuthal (from station)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="canvasWrap" id="canvasWrap">
+          <canvas id="view"></canvas>
+          <div id="legend" class="legend"></div>
+          <div id="busy" class="busy" hidden>tracing…</div>
+          <p class="canvasHint" id="canvasHint"></p>
+        </div>
+        <section class="results">
+          <div class="panel">
+            <h2 id="hopTitle">Hops</h2>
+            <div id="raySummary" class="summary"></div>
+            <div class="tablewrap"><table id="hopTable"></table></div>
+          </div>
+          <div class="panel">
+            <h2>Rays</h2>
+            <div class="tablewrap"><table id="rayTable"></table></div>
+          </div>
+        </section>
+        <footer class="foot">
+          Teaching &amp; planning model, not VOACAP: 2-D ray tracing without the geomagnetic field, a smooth
+          Chapman-layer ionosphere, ITU-R P.372 man-made noise. Live data: NOAA SWPC, KC2G/GIRO ionosondes.
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
