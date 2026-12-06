@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   server: {
     proxy: {
-      // In production this path is served by functions/api/stations.ts (Cloudflare Pages Function).
+      // In production this path is served by worker/index.ts (Cloudflare Worker).
       '/api/stations': {
         target: 'https://prop.kc2g.com',
         changeOrigin: true,

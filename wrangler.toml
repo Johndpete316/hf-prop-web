@@ -1,3 +1,9 @@
+# Cloudflare Worker with static assets (Workers Builds runs `npm run build` then `npx wrangler deploy`).
 name = "hf-prop-web"
+main = "worker/index.ts"
 compatibility_date = "2026-12-01"
-pages_build_output_dir = "dist"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"

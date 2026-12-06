@@ -1,0 +1,23 @@
+name: CI
+
+# Deployment is handled by Cloudflare Workers Builds (repo linked in the Cloudflare dashboard).
+# This workflow just runs the tests and a production build on every push and pull request.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

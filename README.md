@@ -26,34 +26,30 @@ sun position through day, night and the grey line.
   take-off angle; a 24 h animation.
 - Shareable links: all settings live in the URL hash.
 
-All physics is client-side TypeScript, and ray fans are traced in a Web Worker. The only server code is a
-small Cloudflare Pages Function (`functions/api/stations.ts`). It proxies the KC2G ionosonde feed, because
-that feed doesn't send CORS headers.
+All physics is client-side TypeScript, and ray fans are traced in a Web Worker. The site is deployed as a
+Cloudflare Worker with static assets. The only server code is `worker/index.ts`, which serves `dist/` and
+proxies the KC2G ionosonde feed at `/api/stations`, because that feed doesn't send CORS headers.
 
 ## Develop
 ```sh
 npm install
-npm run dev        # http://localhost:5173 (Vite proxies /api/stations to KC2G)
-npm test           # Vitest physics tests
-npm run build      # type-check + production build into dist/
-npm run pages:dev  # serve dist/ + the Pages Function locally with wrangler
+npm run dev             # http://localhost:5173 (Vite proxies /api/stations to KC2G)
+npm test                # Vitest physics tests
+npm run build           # type-check + production build into dist/
+npm run preview:worker  # build, then serve dist/ + the Worker locally with wrangler
 ```
 
-## Deploy (GitHub → Cloudflare Pages)
-`.github/workflows/deploy.yml` tests, builds and deploys on every push to `main`. Pull requests from this
-repo get preview deployments. One-time setup:
+## Deploy
+The GitHub repo is linked to Cloudflare **Workers Builds** (Workers & Pages → the `hf-prop-web` Worker →
+Settings → Build). Every push to `main` runs:
 
-1. Create a Cloudflare API token with the **Cloudflare Pages: Edit** permission.
-2. Add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`:
-   ```sh
-   gh secret set CLOUDFLARE_API_TOKEN
-   gh secret set CLOUDFLARE_ACCOUNT_ID
-   ```
-3. Push to `main` (or run `gh workflow run deploy.yml`). The workflow creates the `hf-prop-web` Pages project
-   if it doesn't exist, and the site appears at `https://hf-prop-web.pages.dev`.
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy` (reads `wrangler.toml`: `main = worker/index.ts`, assets from `dist/`)
 
-Alternatively, connect the repo in the Cloudflare dashboard (Workers & Pages → Create → Pages → Connect to
-Git). Use build command `npm run build` and output directory `dist`. `functions/` is picked up automatically.
+Pushes to other branches create preview versions if "Builds for non-production branches" is enabled.
+GitHub Actions (`.github/workflows/ci.yml`) only runs the tests and the build; it doesn't deploy.
+
+Manual deploy from your machine: `npx wrangler login`, then `npm run deploy`.
 
 ## Model limitations
 This is a teaching and planning model, not VOACAP:

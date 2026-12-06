@@ -1,4 +1,4 @@
-// Live ionosonde data (KC2G / GIRO) via the same-origin Pages Function at /api/stations.
+// Live ionosonde data (KC2G / GIRO) via the same-origin Worker route at /api/stations.
 import { distance, type LatLon } from '../physics/geo';
 import { column, solarState, type IonoOptions } from '../physics/ionosphere';
 
