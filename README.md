@@ -46,7 +46,8 @@ Settings → Build). Every push to `main` runs:
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy` (reads `wrangler.toml`: `main = worker/index.ts`, assets from `dist/`)
 
-Pushes to other branches create preview versions if "Builds for non-production branches" is enabled.
+The Node.js version (22) comes from `.node-version` in the repo, so the build needs no environment
+variables. Pushes to other branches create preview versions if "Builds for non-production branches" is enabled.
 GitHub Actions (`.github/workflows/ci.yml`) only runs the tests and the build; it doesn't deploy.
 
 Manual deploy from your machine: `npx wrangler login`, then `npm run deploy`.
